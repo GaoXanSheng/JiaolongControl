@@ -1,183 +1,17 @@
 <script setup lang="ts">
 import CpuDie from '@/components/common/CpuDie.vue'
 import EditableValue from '@/components/common/EditableValue.vue'
+import PageHeader from '@/components/common/PageHeader.vue'
+import SettingSlider from '@/components/common/SettingSlider.vue'
 
 import {computed, onMounted, onUnmounted, reactive, ref, watch} from 'vue'
 import {Message} from '@arco-design/web-vue'
 import {type CommandResult, CPU, RyzenSmu, type SmuTelemetry} from '@/utils/bridge'
 import {useConfigStore} from '@/stores/config'
-import type {SmuSectionType} from '@/types/config'
 import {POLL_INTERVAL_SMU} from '@/constants'
 import SparklineCard from '@/components/common/SparklineCard.vue'
 import {useRingBuffer} from '@/composables/useRingBuffer'
-
-// CONFIG_GROUPS 走 Set+key 的动态应用，仅允许数值型 Smu 字段（数组字段如 CurveOptimizerPerCore 不适用）
-type NumericSmuKey = {
-  [K in keyof SmuSectionType]: SmuSectionType[K] extends number ? K : never
-}[keyof SmuSectionType]
-
-interface ConfigGroupItem {
-  label: string
-  key: NumericSmuKey
-  min: number
-  max: number
-  step?: number
-  unit: string
-  sliderClass: string
-}
-interface ConfigGroup {
-  title: string
-  items: ConfigGroupItem[]
-}
-
-const CONFIG_GROUPS: ConfigGroup[] = [
-  {
-    title: '功耗限制 (Power Limits)',
-    items: [
-      {
-        label: 'STAPM 长期功耗上限',
-        key: 'StapmLimit',
-        min: 0,
-        max: 200,
-        unit: 'W',
-        sliderClass: 'slider-purple',
-      },
-      {
-        label: 'STAPM 时间窗口',
-        key: 'StapmTime',
-        min: 0,
-        max: 3600,
-        unit: 's',
-        sliderClass: 'slider-purple',
-      },
-      {
-        label: 'Fast 瞬时功耗上限',
-        key: 'FastLimit',
-        min: 0,
-        max: 200,
-        unit: 'W',
-        sliderClass: 'slider-purple',
-      },
-      {
-        label: 'Slow 持续功耗上限',
-        key: 'SlowLimit',
-        min: 0,
-        max: 200,
-        unit: 'W',
-        sliderClass: 'slider-purple',
-      },
-      {
-        label: 'Slow 功耗时间窗口',
-        key: 'SlowTime',
-        min: 0,
-        max: 3600,
-        unit: 's',
-        sliderClass: 'slider-purple',
-      },
-      {
-        label: 'PPT 功耗限制 (RSMU)',
-        key: 'PptLimitRsmu',
-        min: 0,
-        max: 200,
-        unit: 'W',
-        sliderClass: 'slider-purple',
-      },
-    ],
-  },
-  {
-    title: '电流限制 (Current Limits)',
-    items: [
-      {
-        label: 'VRM 持续电流限制 (MP1)',
-        key: 'VrmCurrentMp1',
-        min: 0,
-        max: 300000,
-        step: 1000,
-        unit: 'mA',
-        sliderClass: 'slider-blue',
-      },
-      {
-        label: 'VRM 持续电流限制 (RSMU)',
-        key: 'VrmCurrentRsmu',
-        min: 0,
-        max: 300000,
-        step: 1000,
-        unit: 'mA',
-        sliderClass: 'slider-blue',
-      },
-      {
-        label: 'EDC 瞬间电流限制 (MP1)',
-        key: 'EdcLimitMp1',
-        min: 0,
-        max: 300000,
-        step: 1000,
-        unit: 'mA',
-        sliderClass: 'slider-blue',
-      },
-      {
-        label: 'EDC 瞬间电流限制 (RSMU)',
-        key: 'EdcLimitRsmu',
-        min: 0,
-        max: 300000,
-        step: 1000,
-        unit: 'mA',
-        sliderClass: 'slider-blue',
-      },
-    ],
-  },
-  {
-    title: '温度控制 (Thermal Control)',
-    items: [
-      {
-        label: '温度墙限制 (MP1)',
-        key: 'TempLimitMp1',
-        min: 40,
-        max: 115,
-        unit: '℃',
-        sliderClass: 'slider-red',
-      },
-      {
-        label: '温度墙限制 (RSMU)',
-        key: 'TempLimitRsmu',
-        min: 40,
-        max: 115,
-        unit: '℃',
-        sliderClass: 'slider-red',
-      },
-    ],
-  },
-  {
-    title: '时钟与超频 (Clocks & OC)',
-    items: [
-      {
-        label: 'PBO 倍率上限选择',
-        key: 'PboScalar',
-        min: 1,
-        max: 10,
-        unit: 'x',
-        sliderClass: 'slider-purple',
-      },
-      {
-        label: '超频核心频率偏移',
-        key: 'OcClk',
-        min: -500,
-        max: 500,
-        step: 25,
-        unit: 'MHz',
-        sliderClass: 'slider-purple',
-      },
-      {
-        label: '超频核心电压设定',
-        key: 'OcVolt',
-        min: 0,
-        max: 1550,
-        step: 5,
-        unit: 'mV',
-        sliderClass: 'slider-purple',
-      },
-    ],
-  },
-]
+import {CONFIG_GROUPS, type NumericSmuKey} from './RyzenSmu/config'
 
 const loadingMap = reactive<Record<string, boolean>>({})
 const configStore = useConfigStore()
@@ -325,12 +159,10 @@ onUnmounted(() => {
       <!-- ==================== 左/中：高级电源、频率微调区 ==================== -->
       <div class="flex-1 space-y-6">
         <!-- 头部标题 -->
-        <div>
-          <h1 class="text-2xl font-bold tracking-wide">Ryzen SMU</h1>
-          <p class="text-[13px] text-gray-500 mt-1">
-            高级电源、电流及频率限制调整 (AMD Ryzen 平台专用)
-          </p>
-        </div>
+        <PageHeader
+          subtitle="高级电源、电流及频率限制调整 (AMD Ryzen 平台专用)"
+          title="Ryzen SMU"
+        />
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
           <!-- 动态生成的配置卡片（分成左右两个大组排布更整齐） -->
@@ -347,27 +179,22 @@ onUnmounted(() => {
               </h3>
 
               <div class="space-y-5">
-                <div v-for="item in group.items" :key="item.key" class="space-y-1.5">
-                  <div class="flex justify-between items-center text-[11px]">
-                    <span class="text-gray-400">{{ item.label }}</span>
-                    <EditableValue
-                      v-model="smuData[item.key]"
-                      :max="item.max"
-                      :min="item.min"
-                      :step="item.step || 1"
-                      :unit="item.unit"
-                      class="text-ink font-mono font-medium"
-                    />
-                  </div>
-                  <div class="flex items-center gap-4">
-                    <a-slider
-                      v-model="smuData[item.key]"
-                      :min="item.min"
-                      :max="item.max"
-                      :step="item.step || 1"
-                      class="flex-1"
-                      :class="item.sliderClass"
-                    />
+                <SettingSlider
+                  v-for="item in group.items"
+                  :key="item.key"
+                  v-model="smuData[item.key]"
+                  :label="item.label"
+                  :max="item.max"
+                  :min="item.min"
+                  :slider-class="item.sliderClass"
+                  :step="item.step || 1"
+                  :unit="item.unit"
+                  label-class="text-gray-400"
+                  label-row-class="flex justify-between items-center text-[11px]"
+                  row-class="space-y-1.5"
+                  value-class="text-ink font-mono font-medium"
+                >
+                  <template #actions>
                     <a-checkbox
                       :model-value="isBootItem(item.key)"
                       class="boot-check shrink-0 text-[10px] text-gray-400"
@@ -378,14 +205,14 @@ onUnmounted(() => {
                       type="primary"
                       size="small"
                       class="!bg-purple-600/10 !text-purple-400 !border-purple-500/20 hover:!bg-purple-600 hover:!text-white rounded-md px-3 font-semibold transition"
-                      :loading="loadingMap[item.key]"
+                      :loading="loadingMap['Set' + item.key]"
                       @click="
                         applySetting(('Set' + item.key) as keyof typeof RyzenSmu, smuData[item.key])
                       "
                       >应用</a-button
                     >
-                  </div>
-                </div>
+                  </template>
+                </SettingSlider>
               </div>
             </div>
 

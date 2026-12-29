@@ -5,6 +5,8 @@ import {type GpuCurveCapabilitiesInfo, type GpuCurveStatusInfo, NvidiaGpu} from 
 import {useConfigStore} from '@/stores/config'
 import {useSystemInfoStore} from '@/stores/systemInfo'
 import EditableValue from '@/components/common/EditableValue.vue'
+import PageHeader from '@/components/common/PageHeader.vue'
+import SettingSlider from '@/components/common/SettingSlider.vue'
 import SparklineCard from '@/components/common/SparklineCard.vue'
 import {useRingBuffer} from '@/composables/useRingBuffer'
 import {storeToRefs} from 'pinia'
@@ -157,7 +159,8 @@ async function runAndSave(
       Message.error(saveRes?.Message || saveFailMsg)
       return
     }
-    okLevel === 'info' ? Message.info(okMessage || fallbackOkMsg) : Message.success(okMessage || fallbackOkMsg)
+    if (okLevel === 'info') Message.info(okMessage || fallbackOkMsg)
+    else Message.success(okMessage || fallbackOkMsg)
     await afterSave?.()
   } catch {
     Message.error(errMsg)
@@ -276,10 +279,7 @@ const glossary = [
       <!-- ==================== 左/中：显卡主要设置区 ==================== -->
       <div class="flex-1 space-y-6">
         <!-- 头部标题 -->
-        <div>
-          <h1 class="text-2xl font-bold tracking-wide">GPU 设置</h1>
-          <p class="text-[13px] text-gray-500 mt-1">调整 GPU 的性能参数，发挥显卡最佳性能。</p>
-        </div>
+        <PageHeader subtitle="调整 GPU 的性能参数，发挥显卡最佳性能。" title="GPU 设置" />
 
         <!-- 1. 选择 GPU 与卡片详情 -->
         <div
@@ -346,57 +346,23 @@ const glossary = [
           class="panel-card space-y-5"
         >
           <div class="space-y-5">
-            <div class="space-y-2">
-              <div class="flex justify-between items-center text-xs">
-                <span class="text-gray-300 flex items-center gap-1"
-                  >GPU 最低频率
-                  <span
-                    class="text-gray-500 cursor-pointer text-[10px] hover:text-gray-300"
-                    title="设置频率下限：负载时可自然睿频到驱动上限，但不会降到该值以下，睿频能力不受影响"
-                    >ⓘ</span
-                  >
-                </span>
-                <EditableValue
-                  v-model="GPUData.GpuClock"
-                  :max="coreClockRange.Max"
-                  :min="coreClockRange.Min"
-                  class="text-purple-400 font-medium font-mono"
-                  unit="MHz"
-                />
-              </div>
-              <a-slider
-                v-model="GPUData.GpuClock"
-                :min="coreClockRange.Min"
-                :max="coreClockRange.Max"
-                class="w-full"
-              />
-            </div>
+            <SettingSlider
+              v-model="GPUData.GpuClock"
+              :max="coreClockRange.Max"
+              :min="coreClockRange.Min"
+              hint="设置频率下限：负载时可自然睿频到驱动上限，但不会降到该值以下，睿频能力不受影响"
+              label="GPU 最低频率"
+              unit="MHz"
+            />
 
-            <div class="space-y-2">
-              <div class="flex justify-between items-center text-xs">
-                <span class="text-gray-300 flex items-center gap-1"
-                  >显存最低频率
-                  <span
-                    class="text-gray-500 cursor-pointer text-[10px] hover:text-gray-300"
-                    title="设置频率下限：可自然跑满驱动上限，但不会降到该值以下"
-                    >ⓘ</span
-                  ></span
-                >
-                <EditableValue
-                  v-model="GPUData.MemoryClock"
-                  :max="memClockRange.Max"
-                  :min="memClockRange.Min"
-                  class="text-purple-400 font-medium font-mono"
-                  unit="MHz"
-                />
-              </div>
-              <a-slider
-                v-model="GPUData.MemoryClock"
-                :min="memClockRange.Min"
-                :max="memClockRange.Max"
-                class="w-full"
-              />
-            </div>
+            <SettingSlider
+              v-model="GPUData.MemoryClock"
+              :max="memClockRange.Max"
+              :min="memClockRange.Min"
+              hint="设置频率下限：可自然跑满驱动上限，但不会降到该值以下"
+              label="显存最低频率"
+              unit="MHz"
+            />
 
             <!-- 功耗限制：笔记本 TGP 由固件/EC 管理，驱动接口不可用，暂不提供 -->
           </div>
@@ -446,16 +412,16 @@ const glossary = [
           </div>
 
           <!-- 核心频率偏移 -->
-          <div v-if="curveCaps?.Supported" class="space-y-2">
-            <div class="flex justify-between items-center text-xs">
-              <span class="text-gray-300 flex items-center gap-1"
-                >核心频率偏移
-                <span
-                  class="text-gray-500 cursor-pointer text-[10px] hover:text-gray-300"
-                  title="把整条 V/F 曲线统一平移：+100 MHz 即全频段超频 100 MHz，-50 MHz 即全频段降压（与 Afterburner 的核心时钟偏移相同）"
-                  >ⓘ</span
-                ></span
-              >
+          <SettingSlider
+            v-if="curveCaps?.Supported"
+            v-model="coreOffset"
+            :max="coreOffsetMax"
+            :min="coreOffsetMin"
+            :step="5"
+            hint="把整条 V/F 曲线统一平移：+100 MHz 即全频段超频 100 MHz，-50 MHz 即全频段降压（与 Afterburner 的核心时钟偏移相同）"
+            label="核心频率偏移"
+          >
+            <template #value>
               <span class="text-purple-400 font-medium font-mono">
                 <EditableValue
                   v-model="coreOffset"
@@ -473,39 +439,19 @@ const glossary = [
                   >{{ coreOffset > 0 ? '超频' : '降压' }}</span
                 >
               </span>
-            </div>
-            <a-slider
-              v-model="coreOffset"
-              :max="coreOffsetMax"
-              :min="coreOffsetMin"
-              :step="5"
-              class="w-full"
-            />
-          </div>
+            </template>
+          </SettingSlider>
 
           <!-- 显存频率偏移 -->
-          <div class="space-y-2">
-            <div class="flex justify-between items-center text-xs">
-              <span class="text-gray-300 flex items-center gap-1">显存频率偏移</span>
-              <span class="text-purple-400 font-medium font-mono"
-                ><EditableValue
-                  v-model="memOffset"
-                  :max="memOffsetMax"
-                  :min="memOffsetMin"
-                  :step="50"
-                  class="text-purple-400 font-medium font-mono"
-                  signed
-                  unit="MHz"
-                /></span>
-            </div>
-            <a-slider
-              v-model="memOffset"
-              :max="memOffsetMax"
-              :min="memOffsetMin"
-              :step="50"
-              class="w-full"
-            />
-          </div>
+          <SettingSlider
+            v-model="memOffset"
+            :max="memOffsetMax"
+            :min="memOffsetMin"
+            :step="50"
+            label="显存频率偏移"
+            signed
+            unit="MHz"
+          />
 
           <div class="flex justify-between items-center pt-2 border-t border-ink/[0.04]">
             <button

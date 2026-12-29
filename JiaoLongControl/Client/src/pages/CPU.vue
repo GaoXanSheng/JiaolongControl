@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import CpuDie from '@/components/common/CpuDie.vue'
-import EditableValue from '@/components/common/EditableValue.vue'
+import PageHeader from '@/components/common/PageHeader.vue'
+import SettingSlider from '@/components/common/SettingSlider.vue'
 
 import {computed, onMounted, ref} from 'vue'
 import {Message} from '@arco-design/web-vue'
@@ -225,10 +226,7 @@ async function handleCancel() {
       <!-- ==================== 左/中：CPU 设置区域 ==================== -->
       <div class="flex-1 space-y-6">
         <!-- 头部标题 -->
-        <div>
-          <h1 class="text-2xl font-bold tracking-wide">CPU 设置</h1>
-          <p class="text-[13px] text-gray-500 mt-1">调整 CPU 的性能参数，发挥处理器最佳性能。</p>
-        </div>
+        <PageHeader subtitle="调整 CPU 的性能参数，发挥处理器最佳性能。" title="CPU 设置" />
 
         <!-- 1. CPU 配置文件 -->
         <div
@@ -268,47 +266,35 @@ async function handleCancel() {
 
           <div class="space-y-6">
             <!-- 长时功耗限制 (PL1) -->
-            <div class="space-y-2">
-              <div class="flex justify-between items-center text-xs">
-                <span class="text-gray-300 flex items-center gap-1"
-                  >长时功耗限制 (PL1)
-                  <span class="text-gray-500 cursor-pointer text-[10px] hover:text-gray-300"
-                    >ⓘ</span
-                  ></span
-                >
-                <EditableValue
-                  v-model="activeProfile.CpuLongPower"
-                  :max="255"
-                  :min="30"
-                  class="text-purple-400 font-medium font-mono"
-                  unit="W"
-                />
-              </div>
-              <a-slider v-model="activeProfile.CpuLongPower" :min="30" :max="255" class="w-full" />
-            </div>
+            <SettingSlider
+              v-model="activeProfile.CpuLongPower"
+              :max="255"
+              :min="30"
+              hint=""
+              label="长时功耗限制 (PL1)"
+              unit="W"
+            />
 
             <!-- 短时功耗限制 (PL2) -->
-            <div class="space-y-2">
-              <div class="flex justify-between items-center text-xs">
-                <span class="text-gray-300 flex items-center gap-1"
-                  >短时功耗限制 (PL2)
-                  <span class="text-gray-500 cursor-pointer text-[10px] hover:text-gray-300"
-                    >ⓘ</span
-                  ></span
-                >
-                <EditableValue
-                  v-model="activeProfile.CpuShortPower"
-                  :max="255"
-                  :min="30"
-                  class="text-purple-400 font-medium font-mono"
-                  unit="W"
-                />
-              </div>
-              <a-slider v-model="activeProfile.CpuShortPower" :min="30" :max="255" class="w-full" />
-            </div>
+            <SettingSlider
+              v-model="activeProfile.CpuShortPower"
+              :max="255"
+              :min="30"
+              hint=""
+              label="短时功耗限制 (PL2)"
+              unit="W"
+            />
 
             <!-- 核心电压偏移 (Curve Optimizer): 启用分核降压后替换为文本提示, 应用时逐核心写入 -->
-            <div class="space-y-2">
+            <SettingSlider
+              v-if="SmuData && !perCoreMode"
+              v-model="SmuData.CurveOptimizerAll"
+              :max="50"
+              :min="-50"
+              hint=""
+              label="核心电压偏移 (CO)"
+            />
+            <div v-else-if="SmuData" class="space-y-2">
               <div class="flex justify-between items-center text-xs">
                 <span class="text-gray-300 flex items-center gap-1"
                   >核心电压偏移 (CO)
@@ -316,23 +302,8 @@ async function handleCancel() {
                     >ⓘ</span
                   ></span
                 >
-                <EditableValue
-                  v-if="SmuData && !perCoreMode"
-                  v-model="SmuData.CurveOptimizerAll"
-                  :max="50"
-                  :min="-50"
-                  class="text-purple-400 font-medium font-mono"
-                />
               </div>
-              <a-slider
-                v-if="SmuData && !perCoreMode"
-                v-model="SmuData.CurveOptimizerAll"
-                :min="-50"
-                :max="50"
-                class="w-full"
-              />
               <div
-                v-else-if="SmuData"
                 class="text-[11px] text-gray-500 leading-relaxed bg-ink/[0.02] border border-ink/[0.04] rounded-lg px-3 py-2.5"
               >
                 已启用分核心降压：应用设置时将逐核心写入【Ryzen SMU】页面中保存的分核心 Curve
@@ -341,53 +312,27 @@ async function handleCancel() {
             </div>
 
             <!-- CPU 温度墙 -->
-            <div class="space-y-2">
-              <div class="flex justify-between items-center text-xs">
-                <span class="text-gray-300 flex items-center gap-1"
-                  >CPU 温度墙
-                  <span class="text-gray-500 cursor-pointer text-[10px] hover:text-gray-300"
-                    >ⓘ</span
-                  ></span
-                >
-                <EditableValue
-                  v-model="activeProfile.CpuTempWall"
-                  :max="105"
-                  :min="60"
-                  class="text-purple-400 font-medium font-mono"
-                  unit="°C"
-                />
-              </div>
-              <a-slider v-model="activeProfile.CpuTempWall" :min="60" :max="105" class="w-full" />
-            </div>
+            <SettingSlider
+              v-model="activeProfile.CpuTempWall"
+              :max="105"
+              :min="60"
+              hint=""
+              label="CPU 温度墙"
+              unit="°C"
+            />
 
             <!-- 最大睿频频率 -->
-            <div class="space-y-2">
-              <div class="flex justify-between items-center text-xs">
-                <span class="text-gray-300 flex items-center gap-1"
-                  >最大睿频频率
-                  <span class="text-gray-500 cursor-pointer text-[10px] hover:text-gray-300"
-                    >ⓘ</span
-                  ></span
-                >
-                <EditableValue
-                  v-model="activeProfile.CpuMaxFrequency"
-                  :max="5400"
-                  :min="1000"
-                  :precision="1"
-                  :scale="0.001"
-                  :step="100"
-                  class="text-purple-400 font-medium font-mono"
-                  unit="GHz"
-                />
-              </div>
-              <a-slider
-                v-model="activeProfile.CpuMaxFrequency"
-                :min="1000"
-                :max="5400"
-                :step="100"
-                class="w-full"
-              />
-            </div>
+            <SettingSlider
+              v-model="activeProfile.CpuMaxFrequency"
+              :max="5400"
+              :min="1000"
+              :precision="1"
+              :scale="0.001"
+              :step="100"
+              hint=""
+              label="最大睿频频率"
+              unit="GHz"
+            />
           </div>
         </div>
         <!-- 3. 底部全局控制栏 -->

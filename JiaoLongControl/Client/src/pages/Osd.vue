@@ -2,7 +2,8 @@
 import {computed, onMounted, ref} from 'vue'
 import {Message} from '@arco-design/web-vue'
 import SettingToggle from '@/components/common/SettingToggle.vue'
-import EditableValue from '@/components/common/EditableValue.vue'
+import PageHeader from '@/components/common/PageHeader.vue'
+import SettingSlider from '@/components/common/SettingSlider.vue'
 import {useConfigStore} from '@/stores/config'
 import {Osd} from '@/utils/bridge'
 import type {OsdPosition} from '@/types/config'
@@ -171,12 +172,10 @@ onMounted(() => {
   <div v-if="osdData" class="h-full overflow-y-auto text-ink p-6 no-scrollbar">
     <div class="max-w-[1300px] mx-auto">
       <!-- 头部标题: 通栏显示, 下方左右两列顶部齐平 -->
-      <div>
-        <h1 class="text-2xl font-bold tracking-wide">OSD 屏幕显示</h1>
-        <p class="text-[13px] text-gray-500 mt-1">
-          OSD悬浮指示器：按键时在屏幕指定位置即时显示状态，完成后悄然隐去
-        </p>
-      </div>
+      <PageHeader
+        subtitle="OSD悬浮指示器：按键时在屏幕指定位置即时显示状态，完成后悄然隐去"
+        title="OSD 屏幕显示"
+      />
 
       <div class="flex flex-col lg:flex-row gap-6 pt-6">
         <!-- ==================== 左列: 开关与显示项目 ==================== -->
@@ -290,31 +289,24 @@ onMounted(() => {
               </p>
             </div>
 
-            <div v-for="row in sliderRows" :key="row.key" class="space-y-1.5">
-              <div class="flex justify-between items-center text-[11px]">
-                <span class="text-gray-400">{{ row.label }}</span>
-                <EditableValue
-                  v-model="osdData[row.key]"
-                  :max="row.max"
-                  :min="row.min"
-                  :step="row.step"
-                  class="text-ink font-mono"
-                  :unit="row.unit"
-                  @commit="saveDebounced"
-                />
-              </div>
-              <a-slider
-                v-model="osdData[row.key]"
-                :class="row.sliderClass"
-                :max="row.max"
-                :min="row.min"
-                :step="row.step"
-                @change="saveDebounced"
-              />
-              <p v-if="row.note" class="text-[10px] text-gray-600 leading-relaxed whitespace-pre-line">
-                {{ row.note }}
-              </p>
-            </div>
+            <SettingSlider
+              v-for="row in sliderRows"
+              :key="row.key"
+              v-model="osdData[row.key]"
+              :label="row.label"
+              :max="row.max"
+              :min="row.min"
+              :note="row.note"
+              :slider-class="row.sliderClass"
+              :step="row.step"
+              :unit="row.unit"
+              label-class="text-gray-400"
+              label-row-class="flex justify-between items-center text-[11px]"
+              row-class="space-y-1.5"
+              value-class="text-ink font-mono"
+              @change="saveDebounced"
+              @commit="saveDebounced"
+            />
           </div>
 
           <!-- 效果预览 -->

@@ -4,6 +4,7 @@ import {Message} from '@arco-design/web-vue'
 import {type CommandResult, Osd} from '@/utils/bridge'
 import {useLocksStore} from '@/stores/locks'
 import SettingToggle from '@/components/common/SettingToggle.vue'
+import PageHeader from '@/components/common/PageHeader.vue'
 import LogoLight from './Settings/components/LogoLight.vue'
 import GPUDirectConnection from './Settings/components/GPUDirectConnection.vue'
 
@@ -67,10 +68,7 @@ onMounted(() => {
   <div class="h-full overflow-y-auto text-ink p-6 no-scrollbar">
     <div class="max-w-[1300px] mx-auto">
       <!-- 头部标题: 通栏显示, 下方左右两列顶部齐平 -->
-      <div>
-        <h1 class="text-2xl font-bold tracking-wide">常规设置</h1>
-        <p class="text-[13px] text-gray-500 mt-1">设备快捷控制与常用开关</p>
-      </div>
+      <PageHeader subtitle="设备快捷控制与常用开关" title="常规设置" />
 
       <div class="flex flex-col lg:flex-row gap-6 pt-6">
         <!-- ==================== 左列: 锁定控制与设备开关 ==================== -->

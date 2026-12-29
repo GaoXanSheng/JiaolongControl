@@ -66,19 +66,22 @@ namespace JiaoLongControl.Server
 
             base.OnStartup(e);
 
-            Task.Run(async () =>
-            {
-                var updater = new InnoUpdater(version);
-                await updater.CheckForUpdatesAsync();
-            });
+            // 启动时校准已启用的开机自启任务（程序路径变化/旧任务缺少常驻设置时自动修复）
+            Bridge.Instance.AutoStart.SyncIfEnabled();
 
-            var mainWindow = new MainWindow();
             bool startInTray = Environment.GetCommandLineArgs()
                 .Any(arg => arg.Equals("--boot", StringComparison.OrdinalIgnoreCase)) &&
                 Bridge.Instance.Config.App.BootMinimized;
+            var mainWindow = new MainWindow(startInTray);
 
+            // 隐藏启动（--boot + BootMinimized）不检查更新: 更新弹窗会阻塞托盘静默启动
             if (!startInTray)
             {
+                Task.Run(async () =>
+                {
+                    var updater = new InnoUpdater(version);
+                    await updater.CheckForUpdatesAsync();
+                });
                 mainWindow.Show();
             }
         }

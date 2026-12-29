@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {computed} from 'vue'
 import SettingToggle from '@/components/common/SettingToggle.vue'
+import PageHeader from '@/components/common/PageHeader.vue'
 import PawnIODriverMode from './Settings/components/PawnIODriverMode.vue'
 import ThemeSetting from './Settings/components/ThemeSetting.vue'
 import BootAutoStart from './Settings/components/BootAutoStart.vue'
@@ -69,10 +70,10 @@ const visibleCards = computed(() => {
   <div class="p-6 h-full overflow-y-auto space-y-5 text-ink no-scrollbar pb-20">
     <!-- Header -->
     <div class="max-w-[1000px] mx-auto">
-      <h1 class="text-2xl font-bold tracking-wider">系统设置</h1>
-      <p class="text-[13px] text-gray-500 mt-1.5">
-        管理 JiaoLongControl 的全局参数、自启动行为及显示偏好。
-      </p>
+      <PageHeader
+        subtitle="管理 JiaoLongControl 的全局参数、自启动行为及显示偏好。"
+        title="系统设置"
+      />
     </div>
 
     <!-- Setting Grid: TransitionGroup 驱动 visibleWhen 卡片 (如 SMU 分核降压模式) 的弹出/收起动画 -->
