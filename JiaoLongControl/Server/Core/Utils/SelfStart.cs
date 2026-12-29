@@ -9,28 +9,63 @@ public class SelfStart
     public SelfStart()
     {
         var bridge = Bridge.Instance;
-        if (bridge.Config.App.BootAdvancedFanControlSystem) Fan();
-        if (bridge.Config.App.BootAdvancedCPUSystem) CPU();
-        if (bridge.Config.App.BootAdvancedGPUSystem) GPU();
-        if (bridge.Config.App.BootSetRyzenSmuCurveOptimizerAll)
+        Run("风扇自动控制", () =>
         {
+            if (bridge.Config.App.BootAdvancedFanControlSystem)
+                LogResult("风扇自动控制", bridge.AutoFan.Start());
+        });
+        Run("CPU 参数", () =>
+        {
+            if (bridge.Config.App.BootAdvancedCPUSystem) CPU();
+        });
+        Run("GPU 参数", () =>
+        {
+            if (bridge.Config.App.BootAdvancedGPUSystem) GPU();
+        });
+        Run("Ryzen SMU Curve Optimizer", () =>
+        {
+            if (!bridge.Config.App.BootSetRyzenSmuCurveOptimizerAll) return;
             if (bridge.Config.App.BootSetRyzenSmuCurveOptimizerPerCore)
             {
                 // 分核模式：逐核写入已保存的偏移（含0值，用于重置之前应用的偏移）；列表为空时不写入
                 var perCore = bridge.Config.Smu.CurveOptimizerPerCore;
                 for (int i = 0; i < perCore.Count; i++)
-                    bridge.RyzenSmu.SetCurveOptimizerPerCore((uint)i, perCore[i]);
+                    LogResult($"Curve Optimizer 核心 {i}", bridge.RyzenSmu.SetCurveOptimizerPerCore((uint)i, perCore[i]));
             }
             else
             {
-                bridge.RyzenSmu.SetCurveOptimizerAll(bridge.Config.Smu.CurveOptimizerAll);
+                LogResult("Curve Optimizer 全核", bridge.RyzenSmu.SetCurveOptimizerAll(bridge.Config.Smu.CurveOptimizerAll));
             }
-        }
-        Smu();
-        if (bridge.Config.App.BootKeyboardGradient) bridge.KeyboardGradient.Start();
+        });
+        Run("Ryzen SMU 参数", Smu);
+        Run("键盘渐变", () =>
+        {
+            if (bridge.Config.App.BootKeyboardGradient)
+                LogResult("键盘渐变", bridge.KeyboardGradient.Start());
+        });
     }
 
-    private void Smu()
+    private static void Run(string name, Action action)
+    {
+        try
+        {
+            action();
+        }
+        catch (Exception ex)
+        {
+            Logger.Error($"开机应用 {name} 异常", ex);
+        }
+    }
+
+    private static void LogResult(string name, CommandResult? res)
+    {
+        if (res == null)
+            Logger.Info($"开机应用 {name}: 跳过");
+        else if (!res.Success)
+            Logger.Warn($"开机应用 {name} 失败: {res.Message}");
+    }
+
+    private static void Smu()
     {
         var smu = Bridge.Instance.Config.Smu;
         var controller = Bridge.Instance.RyzenSmu;
@@ -62,23 +97,18 @@ public class SelfStart
         }
     }
 
-    private void Fan() { Bridge.Instance.AutoFan.Start(); }
-
-    private void CPU()
+    private static void CPU()
     {
         var bridge = Bridge.Instance;
         var cpu = bridge.Config.Cpu.Active;
-        bridge.CPU.SetCpuLongPower(cpu.CpuLongPower);
-        bridge.CPU.SetCpuShortPower(cpu.CpuShortPower);
-        bridge.CPU.SetCPUTempWall(cpu.CpuTempWall);
-        bridge.Power.SetCPUMaxFrequency(cpu.CpuMaxFrequency);
-        if (cpu.CpuTurbo)
-            bridge.Power.EnableTurbo();
-        else
-            bridge.Power.DisableTurbo();
+        LogResult("CPU 长时功耗", bridge.CPU.SetCpuLongPower(cpu.CpuLongPower));
+        LogResult("CPU 短时功耗", bridge.CPU.SetCpuShortPower(cpu.CpuShortPower));
+        LogResult("CPU 温度墙", bridge.CPU.SetCPUTempWall(cpu.CpuTempWall));
+        LogResult("CPU 最大频率", bridge.Power.SetCPUMaxFrequency(cpu.CpuMaxFrequency));
+        LogResult("CPU 睿频", cpu.CpuTurbo ? bridge.Power.EnableTurbo() : bridge.Power.DisableTurbo());
     }
 
-    private void GPU()
+    private static void GPU()
     {
         var bridge = Bridge.Instance;
         var gpu = bridge.Config.Gpu;
@@ -87,12 +117,12 @@ public class SelfStart
             // 高级超频: 应用已保存的核心/显存频率偏移 (内部自含清零+读回验证+失败回滚,
             // 电源状态过渡期曲线读取失败等场景由其返回失败结果, 不抛出不阻塞其它自启项); 均为 0 时无需写入
             if (gpu.CoreClockOffsetMhz != 0 || gpu.MemoryClockOffsetMhz != 0)
-                bridge.NvidiaGpu.SetGpuOffsets(gpu.CoreClockOffsetMhz, gpu.MemoryClockOffsetMhz);
+                LogResult("GPU 频率偏移", bridge.NvidiaGpu.SetGpuOffsets(gpu.CoreClockOffsetMhz, gpu.MemoryClockOffsetMhz));
         }
         else
         {
-            bridge.NvidiaGpu.LockGpuClock(gpu.GpuClock);
-            bridge.NvidiaGpu.LockMemoryClock(gpu.MemoryClock);
+            LogResult("GPU 核心最低频率", bridge.NvidiaGpu.LockGpuClock(gpu.GpuClock));
+            LogResult("GPU 显存最低频率", bridge.NvidiaGpu.LockMemoryClock(gpu.MemoryClock));
         }
     }
 }

@@ -66,19 +66,20 @@ namespace JiaoLongControl.Server
 
             base.OnStartup(e);
 
-            Task.Run(async () =>
-            {
-                var updater = new InnoUpdater(version);
-                await updater.CheckForUpdatesAsync();
-            });
+            Bridge.Instance.AutoStart.SyncIfEnabled();
 
-            var mainWindow = new MainWindow();
             bool startInTray = Environment.GetCommandLineArgs()
                 .Any(arg => arg.Equals("--boot", StringComparison.OrdinalIgnoreCase)) &&
                 Bridge.Instance.Config.App.BootMinimized;
+            var mainWindow = new MainWindow(startInTray);
 
             if (!startInTray)
             {
+                Task.Run(async () =>
+                {
+                    var updater = new InnoUpdater(version);
+                    await updater.CheckForUpdatesAsync();
+                });
                 mainWindow.Show();
             }
         }

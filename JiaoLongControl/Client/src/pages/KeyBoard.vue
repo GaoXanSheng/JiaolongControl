@@ -3,6 +3,8 @@ import {onMounted, ref, watch} from 'vue'
 import {Message} from '@arco-design/web-vue'
 import {Keyboard, KeyboardGradient} from '@/utils/bridge.ts'
 import EditableValue from '@/components/common/EditableValue.vue'
+import PageHeader from '@/components/common/PageHeader.vue'
+import SettingSlider from '@/components/common/SettingSlider.vue'
 
 const loading = ref(false)
 const gradientRunning = ref(false)
@@ -151,10 +153,7 @@ function handleReset() {
       <!-- ==================== 左侧：键盘控制区 ==================== -->
       <div class="flex-1 space-y-6">
         <!-- 头部标题 -->
-        <div>
-          <h1 class="text-2xl font-bold tracking-wide">键盘 RGB 灯效</h1>
-          <p class="text-[13px] text-gray-500 mt-1">自定义 RGB 背光颜色与灯光亮度。</p>
-        </div>
+        <PageHeader subtitle="自定义 RGB 背光颜色与灯光亮度。" title="键盘 RGB 灯效" />
 
         <!-- 1. 键盘灯效可视化预览卡片 -->
         <div
@@ -277,60 +276,54 @@ function handleReset() {
 
           <div class="space-y-5">
             <!-- 红色通道 (Red) -->
-            <div class="space-y-2">
-              <div class="flex justify-between items-center text-xs">
-                <span class="text-gray-300 flex items-center gap-1 font-semibold text-red-400"
-                  >红色通道 (R)</span
-                >
-                <EditableValue
-                  v-model="color.red"
-                  :disabled="gradientRunning"
-                  :max="255"
-                  :min="0"
-                  class="text-red-400 font-medium font-mono"
-                />
-              </div>
-              <a-slider v-model="color.red" :min="0" :max="255" :disabled="gradientRunning" class="w-full red-slider" />
-            </div>
+            <SettingSlider
+              v-model="color.red"
+              :disabled="gradientRunning"
+              :max="255"
+              :min="0"
+              label="红色通道 (R)"
+              label-class="text-gray-300 flex items-center gap-1 font-semibold text-red-400"
+              slider-class="w-full red-slider"
+              value-class="text-red-400 font-medium font-mono"
+            />
 
             <!-- 绿色通道 (Green) -->
-            <div class="space-y-2">
-              <div class="flex justify-between items-center text-xs">
-                <span class="text-gray-300 flex items-center gap-1 font-semibold text-green-400"
-                  >绿色通道 (G)</span
-                >
-                <EditableValue
-                  v-model="color.green"
-                  :disabled="gradientRunning"
-                  :max="255"
-                  :min="0"
-                  class="text-green-400 font-medium font-mono"
-                />
-              </div>
-              <a-slider v-model="color.green" :min="0" :max="255" :disabled="gradientRunning" class="w-full green-slider" />
-            </div>
+            <SettingSlider
+              v-model="color.green"
+              :disabled="gradientRunning"
+              :max="255"
+              :min="0"
+              label="绿色通道 (G)"
+              label-class="text-gray-300 flex items-center gap-1 font-semibold text-green-400"
+              slider-class="w-full green-slider"
+              value-class="text-green-400 font-medium font-mono"
+            />
 
             <!-- 蓝色通道 (Blue) -->
-            <div class="space-y-2">
-              <div class="flex justify-between items-center text-xs">
-                <span class="text-gray-300 flex items-center gap-1 font-semibold text-blue-400"
-                  >蓝色通道 (B)</span
-                >
-                <EditableValue
-                  v-model="color.blue"
-                  :disabled="gradientRunning"
-                  :max="255"
-                  :min="0"
-                  class="text-blue-400 font-medium font-mono"
-                />
-              </div>
-              <a-slider v-model="color.blue" :min="0" :max="255" :disabled="gradientRunning" class="w-full blue-slider" />
-            </div>
+            <SettingSlider
+              v-model="color.blue"
+              :disabled="gradientRunning"
+              :max="255"
+              :min="0"
+              label="蓝色通道 (B)"
+              label-class="text-gray-300 flex items-center gap-1 font-semibold text-blue-400"
+              slider-class="w-full blue-slider"
+              value-class="text-blue-400 font-medium font-mono"
+            />
 
             <!-- 背光亮度 -->
-            <div class="space-y-2 pt-2 border-t border-ink/[0.05]">
-              <div class="flex justify-between items-center text-xs">
-                <span class="text-gray-300 flex items-center gap-1">背光亮度等级</span>
+            <SettingSlider
+              v-model="LightBrightness"
+              :disabled="gradientRunning"
+              :max="3"
+              :min="0"
+              :step="1"
+              label="背光亮度等级"
+              label-class="text-gray-300 flex items-center gap-1"
+              row-class="space-y-2 pt-2 border-t border-ink/[0.05]"
+              slider-class="w-full"
+            >
+              <template #value>
                 <span class="text-purple-400 font-medium font-mono"
                   >Level
                   <EditableValue
@@ -340,10 +333,10 @@ function handleReset() {
                     :min="0"
                     :step="1"
                     class="text-purple-400 font-medium font-mono"
-                /></span>
-              </div>
-              <a-slider v-model="LightBrightness" :min="0" :max="3" :step="1" :disabled="gradientRunning" class="w-full" />
-            </div>
+                  />
+                </span>
+              </template>
+            </SettingSlider>
           </div>
         </div>
 

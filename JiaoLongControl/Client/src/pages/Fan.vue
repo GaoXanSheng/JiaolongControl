@@ -6,6 +6,7 @@ import {stopAutoFanIfRunning} from '@/utils/fanControl'
 import {useConfigStore} from '@/stores/config'
 import FanSpeed from '@/components/common/FanSpeed.vue'
 import EditableValue from '@/components/common/EditableValue.vue'
+import PageHeader from '@/components/common/PageHeader.vue'
 import {FAN_MAX_RPM, FAN_MIN_RPM} from '@/constants'
 
 const loading = ref(false)
@@ -68,10 +69,7 @@ async function handleRemoveFanClick() {
       <!-- ==================== 左侧：手动风扇控制区 ==================== -->
       <div class="flex-1 space-y-6">
         <!-- 头部标题 -->
-        <div>
-          <h1 class="text-2xl font-bold tracking-wide">风扇控制</h1>
-          <p class="text-[13px] text-gray-500 mt-1">手动调节风扇转速或恢复自动控制</p>
-        </div>
+        <PageHeader subtitle="手动调节风扇转速或恢复自动控制" title="风扇控制" />
 
         <!-- 转速调节磨砂卡片 -->
         <div

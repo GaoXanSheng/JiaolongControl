@@ -154,6 +154,11 @@ internal static class NvmlInterop
         return (int)GetMaxClock(gpuIndex, NvmlClockSm);
     }
 
+    public static int GetMaxMemoryClockMhz(int gpuIndex)
+    {
+        return (int)GetMaxClock(gpuIndex, NvmlClockMem);
+    }
+
     // --- 内部工具 ---
 
     private static IntPtr GetDevice(int gpuIndex)

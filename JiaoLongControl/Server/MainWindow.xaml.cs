@@ -53,7 +53,7 @@ namespace JiaoLongControl.Server
         // WebView 重建代次：异步初始化完成后需校验代次，避免旧任务的错误覆盖层/导航落到新 WebView 或已销毁的 UI 树
         private int _webViewGeneration;
 
-        public MainWindow()
+        public MainWindow(bool startInTray = false)
         {
             InitializeComponent();
             // 配置已在 App.OnStartup 初始化完成, 此处解析主题并先于 WebView 创建着色, 避免启动闪色
@@ -61,7 +61,9 @@ namespace JiaoLongControl.Server
             ApplyThemeColors();
             InitializePaths();
             InitializeTray();
-            CreateWebView();
+
+            if (!startInTray)
+                CreateWebView();
 
             // 启动后立刻在后台恢复开机策略，不依赖窗口显示。
             // 注意：--boot 隐藏启动时 App.OnStartup 不会 Show 本窗口，Loaded 事件永远不触发，
@@ -202,8 +204,8 @@ namespace JiaoLongControl.Server
         {
             // 阶段一：创建 WebView2 环境（重启后首次冷启动较慢，或 userDataFolder 被上次残留进程锁定，
             // 递增重试给 WebView2 释放锁/完成初始化留出时间；加超时防止 CreateAsync 静默挂起导致死屏）
-            bool envReady = false;
-            for (int attempt = 1; attempt <= 3 && !envReady; attempt++)
+            CoreWebView2Environment? env = null;
+            for (int attempt = 1; attempt <= 3 && env == null; attempt++)
             {
                 try
                 {
@@ -220,8 +222,40 @@ namespace JiaoLongControl.Server
                     var envDone = await Task.WhenAny(envTask, Task.Delay(TimeSpan.FromSeconds(15)));
                     if (envDone != envTask)
                         throw new TimeoutException("WebView2 环境创建超时（userDataFolder 可能被残留进程锁定）");
-                    var env = await envTask;
+                    env = await envTask;
+                }
+                catch (Exception ex)
+                {
+                    Logger.Error($"WebView2 环境创建失败（第 {attempt} 次）: {ex.Message}");
 
+                    if (IsWebView2RuntimeMissing(ex))
+                    {
+                        if (generation == _webViewGeneration && !_webViewDestroyed)
+                            PromptWebView2RuntimeMissing();
+                        return;
+                    }
+
+                    if (attempt < 3)
+                    {
+                        await Task.Delay(1500 * attempt);
+                        if (generation != _webViewGeneration || _webViewDestroyed)
+                            return;
+                    }
+                    else
+                    {
+                        if (generation == _webViewGeneration && !_webViewDestroyed)
+                            ShowWebViewError($"界面初始化失败：{ex.Message}\n请确认已安装 Microsoft Edge WebView2 Runtime 后点击「重新加载」重试。");
+                        return;
+                    }
+                }
+            }
+            if (env == null)
+                return;
+
+            for (int attempt = 1; attempt <= 3; attempt++)
+            {
+                try
+                {
                     if (generation != _webViewGeneration || _webViewDestroyed)
                         return;
 
@@ -251,12 +285,14 @@ namespace JiaoLongControl.Server
                         Logger.Error($"清理 WebView2 磁盘缓存失败: {cacheEx.Message}");
                     }
 
-                    envReady = true;
+                    // 阶段二：页面导航 + 失败重试（最多 2 次）
+                    await RetryNavigationAsync(view, generation);
+                    return;
                 }
                 catch (Exception ex)
                 {
                     Logger.Error($"WebView2 初始化失败（第 {attempt} 次）: {ex.Message}");
-                    
+
                     if (IsWebView2RuntimeMissing(ex))
                     {
                         if (generation == _webViewGeneration && !_webViewDestroyed)
@@ -274,13 +310,9 @@ namespace JiaoLongControl.Server
                     {
                         if (generation == _webViewGeneration && !_webViewDestroyed)
                             ShowWebViewError($"界面初始化失败：{ex.Message}\n请确认已安装 Microsoft Edge WebView2 Runtime 后点击「重新加载」重试。");
-                        return;
                     }
                 }
             }
-
-            // 阶段二：页面导航 + 失败重试（最多 2 次）
-            await RetryNavigationAsync(view, generation);
         }
 
         private static bool IsWebView2RuntimeMissing(Exception ex)
