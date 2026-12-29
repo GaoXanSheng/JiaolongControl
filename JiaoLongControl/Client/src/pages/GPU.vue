@@ -62,8 +62,8 @@ onUnmounted(() => {
 
 // --- Settings and Presets Logic ---
 const GPUData = computed(() => configStore.config?.Gpu)
-const coreClockRange = ref({ Min: 0, Max: 500 })
-const memClockRange = ref({ Min: 0, Max: 1500 })
+const coreClockRange = ref({ Min: 0, Max: 3500 })
+const memClockRange = ref({ Min: 0, Max: 10000 })
 
 async function fetchGpuRanges() {
   try {
@@ -74,19 +74,19 @@ async function fetchGpuRanges() {
 
     if (core.Success && core.Data) {
       const min = core.Data.Min ?? 0
-      const max = core.Data.Max ?? 500
+      const max = core.Data.Max ?? 3500
       coreClockRange.value = { Min: min, Max: max }
       if (GPUData.value && (GPUData.value.GpuClock < min || GPUData.value.GpuClock > max)) {
-        GPUData.value.GpuClock = max
+        GPUData.value.GpuClock = Math.min(max, Math.max(min, GPUData.value.GpuClock))
       }
     }
 
     if (mem.Success && mem.Data) {
       const min = mem.Data.Min ?? 0
-      const max = mem.Data.Max ?? 1500
+      const max = mem.Data.Max ?? 10000
       memClockRange.value = { Min: min, Max: max }
       if (GPUData.value && (GPUData.value.MemoryClock < min || GPUData.value.MemoryClock > max)) {
-        GPUData.value.MemoryClock = max
+        GPUData.value.MemoryClock = Math.min(max, Math.max(min, GPUData.value.MemoryClock))
       }
     }
   } catch (err) {
@@ -202,8 +202,8 @@ async function handleResetNormal() {
       return false
     }
     if (GPUData.value) {
-      GPUData.value.GpuClock = coreClockRange.value.Max
-      GPUData.value.MemoryClock = memClockRange.value.Max
+      GPUData.value.GpuClock = coreClockRange.value.Min
+      GPUData.value.MemoryClock = memClockRange.value.Min
     }
     return '常规设置已恢复默认'
   }, 'info', '常规设置已恢复默认', '重置值保存失败', '重置失败，请检查显卡驱动及桥接服务')

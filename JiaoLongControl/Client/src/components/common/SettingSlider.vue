@@ -13,17 +13,13 @@ withDefaults(
     disabled?: boolean
     scale?: number
     precision?: number
-    /** 滑条配色 class (如 slider-purple), 空串表示默认紫色 */
     sliderClass?: string
-    /** 行容器 class (不同页面间距略有差异) */
     rowClass?: string
     labelRowClass?: string
     labelClass?: string
     valueClass?: string
     valueWrapClass?: string
-    /** 标签旁 ⓘ 的悬浮提示文案, 不传则不渲染 ⓘ */
     hint?: string
-    /** 滑条下方说明文案 */
     note?: string
   }>(),
   {

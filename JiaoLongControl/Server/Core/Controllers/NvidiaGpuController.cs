@@ -179,36 +179,50 @@ namespace JiaoLongControl.Server.Core.Controllers
         {
             try
             {
-                var gpu = GetGPU(gpuIndex);
-                int baseMhz = (int)(gpu.BaseClockFrequencies.GraphicsClock.Frequency / 1000);
-                int boostMhz = (int)(gpu.BoostClockFrequencies.GraphicsClock.Frequency / 1000);
-                if (baseMhz == 0 || boostMhz == 0) throw new Exception("Invalid clocks");
-                return new CommandResult(true, "获取成功", new { Min = baseMhz, Max = boostMhz });
+                int maxMhz = NvmlInterop.GetMaxSmClockMhz(ResolveGpuIndex(gpuIndex));
+                if (maxMhz <= 0) throw new Exception("Invalid clocks");
+                int minMhz = 0;
+                try
+                {
+                    var gpu = GetGPU(gpuIndex);
+                    int baseMhz = (int)(gpu.BaseClockFrequencies.GraphicsClock.Frequency / 1000);
+                    if (baseMhz > 0 && baseMhz < maxMhz) minMhz = baseMhz;
+                }
+                catch { }
+                return new CommandResult(true, "获取成功", new { Min = minMhz, Max = maxMhz });
             }
-            catch { return new CommandResult(true, "获取成功 (Fallback)", new { Min = 0, Max = 3500 }); }
+            catch
+            {
+                try
+                {
+                    var gpu = GetGPU(gpuIndex);
+                    int baseMhz = (int)(gpu.BaseClockFrequencies.GraphicsClock.Frequency / 1000);
+                    int boostMhz = (int)(gpu.BoostClockFrequencies.GraphicsClock.Frequency / 1000);
+                    if (baseMhz > 0 && boostMhz > 0)
+                        return new CommandResult(true, "获取成功 (Fallback)",
+                            new { Min = Math.Min(baseMhz, boostMhz), Max = Math.Max(baseMhz, boostMhz) });
+                }
+                catch { }
+                return new CommandResult(true, "获取成功 (Fallback)", new { Min = 0, Max = 3500 });
+            }
         }
 
         public CommandResult GetGpuMemoryClockRange(int gpuIndex = -1)
         {
             try
             {
-                var gpu = GetGPU(gpuIndex);
-                int baseMem = (int)(gpu.BaseClockFrequencies.MemoryClock.Frequency / 1000);
-                int boostMem = (int)(gpu.BoostClockFrequencies.MemoryClock.Frequency / 1000);
-
-                if (boostMem == 0) boostMem = (int)(gpu.CurrentClockFrequencies.MemoryClock.Frequency / 1000);
-                if (baseMem == 0) baseMem = Math.Max(0, boostMem - 2000);
-
-                if (boostMem == 0) throw new Exception("Invalid memory clock");
-
-                int minMhz = Math.Min(baseMem, boostMem);
-                int maxMhz = Math.Max(baseMem, boostMem);
-
-                if (minMhz == maxMhz || minMhz == 0)
+                int maxMhz = NvmlInterop.GetMaxMemoryClockMhz(ResolveGpuIndex(gpuIndex));
+                if (maxMhz <= 0) throw new Exception("Invalid memory clock");
+                int minMhz = 0;
+                try
                 {
-                    minMhz = Math.Max(0, maxMhz - 2000);
+                    var gpu = GetGPU(gpuIndex);
+                    int baseMem = (int)(gpu.BaseClockFrequencies.MemoryClock.Frequency / 1000);
+                    if (baseMem > 0 && baseMem < maxMhz) minMhz = baseMem;
                 }
-
+                catch { }
+                if (minMhz == 0)
+                    minMhz = Math.Max(0, maxMhz - 2000);
                 return new CommandResult(true, "获取成功", new { Min = minMhz, Max = maxMhz });
             }
             catch { return new CommandResult(true, "获取成功 (Fallback)", new { Min = 0, Max = 10000 }); }

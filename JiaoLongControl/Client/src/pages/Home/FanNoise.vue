@@ -7,7 +7,7 @@ defineProps<{
   noiseLevel: number
 }>()
 
-// 模拟心电图 (ECG) 数据与生成逻辑
+// 心电图数据与生成逻辑
 const ecgData = ref<number[]>(Array(50).fill(30))
 let ecgIndex = 0
 const ecgPattern = [0, 0, 0, 0, -2, 2, -25, 12, -2, -6, 0, 0, 0, 0, 0, 0]

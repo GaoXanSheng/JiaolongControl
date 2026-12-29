@@ -62,8 +62,6 @@ namespace JiaoLongControl.Server
             InitializePaths();
             InitializeTray();
 
-            // 隐藏启动（--boot + BootMinimized）时不创建 WebView2: 窗口未显示时初始化会超时失败，
-            // 首次打开界面时由 ShowMainWindow -> EnsureWebViewReady 按需创建。
             if (!startInTray)
                 CreateWebView();
 
@@ -239,7 +237,7 @@ namespace JiaoLongControl.Server
 
                     if (attempt < 3)
                     {
-                        await Task.Delay(1500 * attempt); // 1.5s / 3s
+                        await Task.Delay(1500 * attempt);
                         if (generation != _webViewGeneration || _webViewDestroyed)
                             return;
                     }
@@ -254,8 +252,6 @@ namespace JiaoLongControl.Server
             if (env == null)
                 return;
 
-            // 阶段二：初始化 CoreWebView2（复用同一 env，避免重试时换环境触发
-            // "already initialized with a different CoreWebView2Environment"）+ 页面导航
             for (int attempt = 1; attempt <= 3; attempt++)
             {
                 try
@@ -289,7 +285,7 @@ namespace JiaoLongControl.Server
                         Logger.Error($"清理 WebView2 磁盘缓存失败: {cacheEx.Message}");
                     }
 
-                    // 阶段三：页面导航 + 失败重试（最多 2 次）
+                    // 阶段二：页面导航 + 失败重试（最多 2 次）
                     await RetryNavigationAsync(view, generation);
                     return;
                 }

@@ -48,7 +48,6 @@ public class AutoStartController
         td.Principal.LogonType = TaskLogonType.InteractiveToken;
         td.Principal.RunLevel = TaskRunLevel.Highest;
         td.Settings.MultipleInstances = TaskInstancesPolicy.IgnoreNew;
-        // 常驻托盘程序: 必须关闭默认 72 小时执行时限, 否则任务计划会在 3 天后终止进程
         td.Settings.ExecutionTimeLimit = TimeSpan.Zero;
         td.Settings.StartWhenAvailable = true;
         // TaskScheduler 库默认电池模式下禁止启动/切电池时停止, 显式关闭以支持笔记本电池场景
@@ -96,10 +95,6 @@ public class AutoStartController
         }
     }
 
-    /// <summary>
-    /// 启动时校准已启用的自启任务: 程序被移动/更新到新路径, 或旧版任务缺少常驻设置时重新注册。
-    /// 未启用时不创建任务。
-    /// </summary>
     public void SyncIfEnabled()
     {
         try
